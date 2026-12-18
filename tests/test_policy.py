@@ -25,7 +25,7 @@ def test_routing(changes, action):
     assert decide(facts(**changes), "hello").action == action
 
 
-@pytest.mark.parametrize("message", ["STOP", "please don't message me", "unsubscribe"])
+@pytest.mark.parametrize("message", ["STOP", "please don't message me", "unsubscribe", "Mujhe aur message mat karo."])
 def test_opt_out_is_caught_without_the_model(message):
     assert decide(facts(), message).action == "opt_out"
 
