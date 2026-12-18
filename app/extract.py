@@ -36,6 +36,9 @@ Reply with one JSON object matching this JSON Schema:
 {json.dumps(Extraction.model_json_schema())}"""
 
 
+USAGE = {"prompt": 0, "completion": 0, "calls": 0}  # read by the evaluation for cost
+
+
 class ExtractionError(Exception):
     """The lead must go to human review."""
 
@@ -49,6 +52,10 @@ def call_groq(messages: list[dict]) -> str:
         reasoning_effort="low",
         response_format={"type": "json_object"},
     )
+    if response.usage:
+        USAGE["prompt"] += response.usage.prompt_tokens
+        USAGE["completion"] += response.usage.completion_tokens
+    USAGE["calls"] += 1
     return response.choices[0].message.content or ""
 
 

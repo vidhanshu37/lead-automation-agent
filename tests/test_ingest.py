@@ -27,3 +27,12 @@ def test_invalid_status_change_is_rejected():
 
     with pytest.raises(ValueError):
         set_status(lead_id, "Closed")
+
+
+def test_instagram_and_website_resolve_to_one_lead():
+    from app.normalize import from_instagram
+
+    web_id, _ = ingest(website_lead("1", email="riya@example.com", instagram_handle="@Riya.Designs"))
+    insta = from_instagram({"event_id": "2", "username": "riya.designs", "text": "Hi again"})
+
+    assert ingest(insta) == (web_id, "merged")

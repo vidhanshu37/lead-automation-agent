@@ -116,8 +116,14 @@ def evaluate(model: str, cases: list[dict]) -> dict:
     for key in extraction.USAGE:
         extraction.USAGE[key] = 0
     rows = []
+    failing = 0  # consecutive cases with a model error
     for case in cases:
-        rows.append(run_case(case))
+        row = run_case(case)
+        rows.append(row)
+        print(f"#{row['id']:>2} {row['action']:<10} {row['seconds']:>5}s errors={row['errors']}", file=sys.stderr)
+        failing = failing + 1 if row["errors"] else 0
+        if failing >= 3:  # keep quota and avoid a meaningless report
+            raise SystemExit("Stopped: 3 model errors in a row (probably a rate limit). Wait and run again.")
         time.sleep(DELAY)
     times = sorted(r["seconds"] for r in rows)
     tokens = extraction.USAGE["prompt"] + extraction.USAGE["completion"]
