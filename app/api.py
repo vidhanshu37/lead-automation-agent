@@ -12,6 +12,8 @@ from app.workflow import history, process
 class InstagramEvent(BaseModel):
     event_id: str
     username: str = Field(min_length=1)
+    email: str | None = None
+    phone: str | None = None
     text: str = Field(min_length=1, max_length=4000)
 
 
@@ -20,6 +22,7 @@ class WebsiteEvent(BaseModel):
     name: str | None = None
     email: str | None = None
     phone: str | None = None
+    instagram_handle: str | None = None
     message: str = Field(min_length=1, max_length=4000)
 
 

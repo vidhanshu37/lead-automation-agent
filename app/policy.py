@@ -10,7 +10,8 @@ MAX_CLARIFICATIONS = 2
 HOT, WARM = 80, 45
 
 OPT_OUT = re.compile(
-    r"^\s*stop\W*$|\bunsubscribe\b|\bopt[ -]?out\b|\b(do not|don't|stop) (contact|messag|email|call)",
+    r"^\s*stop\W*$|\bunsubscribe\b|\bopt[ -]?out\b|\b(do not|don't|stop) (contact|messag|email|call)"
+    r"|\b(message|msg|call|contact|email)\s+(mat|na|nahi)\s+(karo|kro|karna|bhejo)\b",  # Hinglish
     re.IGNORECASE,
 )
 
@@ -37,6 +38,7 @@ def score_lead(e: Extraction) -> Decision:
 
 
 def decide(e: Extraction, message: str, clarifications: int = 0) -> Decision:
+    # Order matters: safety checks run before any scoring.
     if e.wants_opt_out or OPT_OUT.search(message):
         return Decision(action="opt_out", reason="Lead asked not to be contacted")
     if e.sensitive_topic != "none":
