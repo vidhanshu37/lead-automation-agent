@@ -5,10 +5,12 @@ from langgraph.graph import END, START, StateGraph
 from sqlalchemy import select, update
 
 from app.db import activities, engine, ingest, leads, log, set_status
+from app import extract as extraction
 from app.extract import ExtractionError, call_groq, extract
 from app.policy import OPT_OUT, Decision, decide
 from app.schemas import Lead
 
+MAX_MESSAGES = 3  # automated messages per lead
 MEETING_LINK = os.getenv("MEETING_LINK", "https://meet.example.com/intro")
 
 # Fixed templates: the model never writes to the lead, so it cannot promise prices.
@@ -73,11 +75,16 @@ def qualify(state: State) -> State:
         record(lead_id, "error", {"reason": str(exc)})
         return {"decision": Decision(action="handover", reason=str(exc))}
     save(lead_id, extracted=facts.model_dump(), confidence=facts.confidence)
+    record(lead_id, "extraction", {"model": extraction.MODEL, "prompt_version": extraction.PROMPT_VERSION,
+                                   "output": facts.model_dump()})
     asked = sum(a["action"] == "message_sent" and a["detail"]["kind"] == "clarify" for a in past)
     return {"decision": decide(facts, state["message"], asked)}
 
 
 def send(lead_id: str, kind: str, missing: str = "") -> None:
+    if sum(a["action"] == "message_sent" for a in history(lead_id)) >= MAX_MESSAGES:
+        record(lead_id, "message_blocked", {"kind": kind, "limit": MAX_MESSAGES})
+        return
     text = TEMPLATES[kind].format(link=MEETING_LINK, missing=missing)
     record(lead_id, "message_sent", {"kind": kind, "text": text, "simulated": True})
 
@@ -94,7 +101,9 @@ def act(state: State) -> State:
     if status in ("Handed Over", "Closed"):  # no automated replies after handover
         return {}
 
-    save(lead_id, reason=d.reason, score=d.score)
+    # An incomplete lead is scored conservatively until the missing facts arrive.
+    score = "Cold" if d.action == "clarify" else d.score
+    save(lead_id, reason=d.reason, score=score)
     if d.action == "clarify":
         send(lead_id, "clarify", d.reason.removeprefix("Missing: "))
     elif d.action == "handover":

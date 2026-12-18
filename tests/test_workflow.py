@@ -43,3 +43,19 @@ def test_llm_failure_goes_to_human_and_error_log():
     out = send("1", "Need a website", broken)
     assert out["status"] == "Handed Over"
     assert any(a["action"] == "error" for a in history(out["lead_id"]))
+
+
+def test_automated_messages_are_capped():
+    for i in range(5):
+        out = send(str(i), "Need a website", llm())
+
+    sent = [a for a in history(out["lead_id"]) if a["action"] == "message_sent"]
+    assert len(sent) == 3
+
+
+def test_incomplete_lead_is_scored_conservatively_and_audited():
+    out = send("1", "Need a website", llm(budget_inr=None))
+    audit = next(a for a in history(out["lead_id"]) if a["action"] == "extraction")
+
+    assert out["score"] == "Cold"
+    assert audit["detail"]["prompt_version"] and audit["detail"]["model"]

@@ -6,6 +6,7 @@ from groq import Groq
 from pydantic import BaseModel, Field, ValidationError
 
 MODEL = os.getenv("GROQ_MODEL", "openai/gpt-oss-120b")
+PROMPT_VERSION = "v3"  # bump on every prompt or schema change
 
 
 class Extraction(BaseModel):
@@ -13,6 +14,9 @@ class Extraction(BaseModel):
     budget_inr: int | None = Field(ge=0)
     timeline_days: int | None = Field(ge=0)
     intent: Literal["buy", "enquiry", "support", "spam", "unclear"]
+    company: str | None = None
+    location: str | None = None
+    decision_maker: bool | None = None
     email: str | None
     phone: str | None
     wants_human: bool
